@@ -1,0 +1,105 @@
+# Guard — Docker Compose stack (PostgreSQL, Redis, API, bot, web)
+# Usage:
+#   cp .env.example .env   # fill in values
+#   docker compose up --build -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-guard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-guard}
+      POSTGRES_DB: ${POSTGRES_DB:-guard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-guard} -d ${POSTGRES_DB:-guard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Uncomment to inspect the database from the host:
+    # ports:
+    #   - "127.0.0.1:5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Uncomment to inspect Redis from the host:
+    # ports:
+    #   - "127.0.0.1:6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-guard}:${POSTGRES_PASSWORD:-guard}@postgres:5432/${POSTGRES_DB:-guard}
+      REDIS_URL: redis://redis:6379
+      GUARD_API_BIND: 0.0.0.0:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${GUARD_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-guard}:${POSTGRES_PASSWORD:-guard}@postgres:5432/${POSTGRES_DB:-guard}
+      REDIS_URL: redis://redis:6379
+      GUARD_BOT_METRICS_BIND: 0.0.0.0:9100
+      GUARD_API_PUBLIC_URL: http://api:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    # Metrics/health are internal only by default. To expose them locally:
+    # ports:
+    #   - "127.0.0.1:9100:9100"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        BACKEND_URL: http://api:8080
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://api:8080
+      NODE_ENV: production
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "${GUARD_WEB_PORT:-3000}:3000"
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,31 @@
+[package]
+name = "guard-bot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Guard Discord bot: gateway event handling, slash commands, verification, workers"
+
+[[bin]]
+name = "guard-bot"
+path = "src/main.rs"
+
+[dependencies]
+guard-core = { path = "../guard-core" }
+guard-db = { path = "../guard-db" }
+guard-engine = { path = "../guard-engine" }
+serenity = { version = "0.12", default-features = false, features = ["client", "gateway", "rustls_backend", "model", "cache", "http", "builder", "utils"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+rand.workspace = true
+sha2.workspace = true
+hex.workspace = true
+dashmap.workspace = true
+axum.workspace = true
+futures-util = "0.3"
+redis.workspace = true
+sqlx.workspace = true

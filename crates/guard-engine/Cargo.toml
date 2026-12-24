@@ -1,0 +1,21 @@
+[package]
+name = "guard-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Guard security intelligence engine: anti-raid, anti-nuke, anti-spam, AutoMod, phishing, impersonation, anti-bot, risk scoring, automation and CAPTCHA"
+
+[dependencies]
+guard-core = { path = "../guard-core" }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+regex.workspace = true
+url.workspace = true
+rand.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+tracing.workspace = true
+reqwest.workspace = true
+tokio.workspace = true

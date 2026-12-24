@@ -1,0 +1,10 @@
+target/
+.git/
+.github/
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+*.log
+.env
+.env.local
+.DS_Store
