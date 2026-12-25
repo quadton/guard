@@ -136,7 +136,7 @@ pub fn build_commands() -> Vec<CreateCommand> {
             .description("Configure destructive-action protection.")
             .add_option(sub("status", "Current thresholds, containment and trust settings.", vec![]))
             .add_option(sub("enable", "Enable or disable anti-nuke protection.", vec![req_bool("enabled", "On or off")]))
-            .add_option(sub("threshold", "Set one anti-nuke threshold.", vec![s("action", "channel_delete, channel_create, role_delete, role_create, ban, kick, webhook_change, permission_change, bot_add or integration_change", true), int("value", "Actions inside the window before containment (1-1000)", true)]))
+            .add_option(sub("threshold", "Set one anti-nuke threshold.", vec![s("action", "Action to count, such as ban, kick, role_delete or bot_add", true), int("value", "Actions inside the window before containment (1-1000)", true)]))
             .add_option(sub("reset", "Restore the default anti-nuke policy.", vec![])),
         CreateCommand::new("antispam")
             .description("Configure flood, duplicate and mention spam protection.")
@@ -256,7 +256,8 @@ pub async fn register(ctx: &Context) -> Result<(), String> {
     Command::set_global_commands(&ctx.http, commands)
         .await
         .map(|_| ())
-        .map_err(|e| e.to_string())
+        // Include the Debug form so the Discord 400 response body is logged.
+        .map_err(|e| format!("{e} (details: {e:?})"))
 }
 
 // ---------------------------------------------------------------- arguments --
